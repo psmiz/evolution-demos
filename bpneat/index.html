@@ -105,9 +105,9 @@ body { margin: 0; }
 <div class="page">
   <nav class="crumbs"><a href="../">← All demos</a></nav>
   <header>
-    <p class="eyebrow">Report companion · Part 1b</p>
+    <p class="eyebrow">Part 1b</p>
     <h1>Backprop-NEAT Playground</h1>
-    <p class="lede">Each generation's best network from the seed-0 runs in Part 1b. NEAT evolves the topology, Adam trains the weights, and this page runs every network with its saved weights.</p>
+    <p class="lede">The best network of each generation on XOR, circle and spiral.</p>
   </header>
 
   <div class="bar">
@@ -131,7 +131,7 @@ body { margin: 0; }
     <div class="stat"><span class="k">Test accuracy</span><span class="v" id="sAcc">–</span></div>
     <div class="stat"><span class="k">Hidden nodes</span><span class="v" id="sHid">–</span></div>
     <div class="stat"><span class="k">Connections</span><span class="v" id="sCon">–</span></div>
-    <span class="chip" id="reportChip" hidden><span class="star">★</span> Shown in the report, Figure 3.1</span>
+    <span class="chip" id="reportChip" hidden><span class="star">★</span> Figure 3.1</span>
   </div>
 
   <main class="bench">
@@ -160,26 +160,18 @@ body { margin: 0; }
       <div class="legend">
         <span><span class="ln" style="background:var(--pos)"></span>positive weight</span>
         <span><span class="ln" style="background:var(--neg)"></span>negative weight</span>
-        <span>Click a hidden node to map it on the plane</span>
+        <span>Click a hidden node to map it</span>
       </div>
     </figure>
   </main>
 
   <section class="panel timeline" aria-label="Champion per generation">
-    <div class="panel-head"><h2>Champion per generation</h2><span class="legend">Click a generation to load its network</span></div>
+    <div class="panel-head"><h2>Champion per generation</h2></div>
     <div id="charts"></div>
     <div class="tip" id="tip" hidden></div>
   </section>
 
-  <details>
-    <summary>All generations as a table</summary>
-    <div class="table-wrap"><table id="gtable"></table></div>
-  </details>
 
-  <footer class="notes">
-    <p>Population 150, 150 generations, one run per dataset (seed 0). Fitness is the negative validation cross-entropy minus 0.003 per connection. Test accuracy uses 500 points that played no part in training or selection.</p>
-    <p>Node and connection counts include only the parts on an input-to-output path, as in the report's diagrams. Hidden nodes are labeled with their operator (id = identity, gauss = gaussian, mult = product of weighted inputs).</p>
-  </footer>
 </div>
 
 <script>
@@ -506,14 +498,6 @@ function sigmoidP(z) { return 1 / (1 + Math.exp(-clip(z, -50, 50))); }
   }
 
   // ---------------------------------------------------------------- table, stats, state
-  function buildTable() {
-    var D = S.data[S.ds], t = $("gtable"), rows = ["<thead><tr><th>Generation</th><th>Test acc.</th><th>Train acc.</th><th>Validation acc.</th><th>Hidden</th><th>Connections</th><th>Fitness</th></tr></thead><tbody>"];
-    D.champions.forEach(function (c) {
-      rows.push("<tr id=\"row" + c.g + "\"><td>" + c.g + (c.g === D.report_gen ? " ★" : "") + "</td><td>" + (c.test * 100).toFixed(1) + "%</td><td>" + (c.train * 100).toFixed(1) +
-                "%</td><td>" + (c.val * 100).toFixed(1) + "%</td><td>" + c.h + "</td><td>" + c.c + "</td><td>" + c.fit.toFixed(4) + "</td></tr>");
-    });
-    t.innerHTML = rows.join("") + "</tbody>";
-  }
   function updateStats() {
     var c = champ(), D = S.data[S.ds];
     $("sGen").textContent = S.gen + " / " + (D.generations - 1);
@@ -535,7 +519,7 @@ function sigmoidP(z) { return 1 / (1 + Math.exp(-clip(z, -50, 50))); }
     S.ds = ds; S.mapNode = null; S.probe = null; S.pinned = false;
     ["xor", "circle", "spiral"].forEach(function (k) { $("ds-" + k).setAttribute("aria-pressed", String(k === ds)); });
     $("gen").max = S.data[ds].generations - 1;
-    buildTable(); setGen(S.data[ds].report_gen);
+    setGen(S.data[ds].report_gen);
   }
   function stop() { if (S.timer) { clearInterval(S.timer); S.timer = null; } $("playIcon").innerHTML = '<path d="M3 1.5v11l9-5.5z"/>'; $("play").setAttribute("aria-label", "Play evolution"); }
   $("play").addEventListener("click", function () {

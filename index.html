@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEAT and CAGC Demos</title>
-<meta name="description" content="Interactive companions to a technical report: a NEAT-evolved SlimeVolley agent, Backprop-NEAT classifiers, and LLM-driven program evolution with critical-ancestor recombination (CAGC).">
+<title>Neuroevolution Demos</title>
+<meta name="description" content="Interactive demos: a NEAT-evolved SlimeVolley agent and Backprop-NEAT classifiers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="assets/base.css">
 <style>
-/* Layout: a short title block, then one card per demo in report order. */
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-@media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); max-width: 640px; } }
+/* Layout: a title, then one card per demo. */
+.page { max-width: 1000px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 760px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; transition: border-color .12s, transform .12s; }
 .card:hover { border-color: var(--ink2); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
@@ -26,18 +27,14 @@
 </head>
 <body>
 <div class="page">
-  <header>
-    <p class="eyebrow">Report companion</p>
-    <h1>NEAT and CAGC Demos</h1>
-    <p class="lede">Three interactive views of the results in my technical report. Each one runs on the saved networks, matches and run records behind the report's figures.</p>
-  </header>
+  <header><h1>Neuroevolution Demos</h1></header>
   <main class="cards">
     <a class="card" href="slimevolley/">
       <div class="thumb" style="background-image:url('assets/thumb-slimevolley.jpg')" role="img" aria-label="A recorded match beside the agent's network"></div>
       <div class="body">
         <span class="part">Part 1a · NEAT</span>
         <h2>SlimeVolley Agent Replay</h2>
-        <p>Watch the evolved agent play the built-in AI at generations 0 to 1,000, with its network's inputs, node values and button presses shown step by step.</p>
+        <p>The evolved agent against the built-in AI, with its network live beside the game.</p>
         <span class="try">Open the replay →</span>
       </div>
     </a>
@@ -46,23 +43,11 @@
       <div class="body">
         <span class="part">Part 1b · Backprop-NEAT</span>
         <h2>Backprop-NEAT Playground</h2>
-        <p>Scrub through 150 generations on XOR, circle and spiral. Probe any point of the plane, and map any hidden node to see the feature it computes.</p>
+        <p>Evolved networks on XOR, circle and spiral, generation by generation.</p>
         <span class="try">Open the playground →</span>
       </div>
     </a>
-    <a class="card" href="cagc/">
-      <div class="thumb" style="background-image:url('assets/thumb-cagc.jpg')" role="img" aria-label="Genealogy of a CAGC run"></div>
-      <div class="body">
-        <span class="part">Part 5 · Agentic program evolution</span>
-        <h2>CAGC Run Explorer</h2>
-        <p>Browse the seven CAGC runs program by program: genealogy, critical ancestors, branches and recombinations, the model's patch notes, novelty-judge verdicts and code diffs.</p>
-        <span class="try">Open the explorer →</span>
-      </div>
-    </a>
   </main>
-  <footer class="notes">
-    <p>Static pages with no tracking. Everything shown comes from the runs reported in the document: one run per configuration, seed 0 for Part 1 and seed 31 for Part 5.</p>
-  </footer>
 </div>
 </body>
 </html>

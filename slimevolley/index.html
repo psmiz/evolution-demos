@@ -53,9 +53,9 @@
 <div class="page">
   <nav class="crumbs"><a href="../">← All demos</a></nav>
   <header>
-    <p class="eyebrow">Report companion · Part 1a</p>
+    <p class="eyebrow">Part 1a</p>
     <h1>SlimeVolley Agent Replay</h1>
-    <p class="lede">Recorded matches of the NEAT agent (yellow, right) against the built-in AI (blue, left). The agent's network runs beside the game: its 12 inputs, every node's value and its three buttons, step by step.</p>
+    <p class="lede">Recorded matches of the NEAT agent (yellow, right) against the built-in AI (blue, left).</p>
   </header>
 
   <section class="games" id="games" aria-label="Choose a match"></section>
@@ -70,7 +70,6 @@
           <label for="seek" class="sr-only">Position in the match</label>
           <input type="range" id="seek" min="0" max="1" step="1" value="0">
         </div>
-        <span class="time" id="time">0:00 / 0:00</span>
         <div class="seg small" role="group" aria-label="Speed" id="speedSeg">
           <button type="button" data-rate="0.5" aria-pressed="false">0.5×</button>
           <button type="button" data-rate="1" aria-pressed="true">1×</button>
@@ -80,9 +79,8 @@
       <div class="score" aria-live="off">
         <span><span class="dot" style="background:var(--yellow)"></span>Agent points <b id="ptsA">0</b></span>
         <span><span class="dot" style="background:var(--pos)"></span>Built-in AI points <b id="ptsB">0</b></span>
-        <span class="muted" id="final"></span>
       </div>
-      <p class="note" id="gameNote"></p>
+      <p class="err" id="err" hidden></p>
     </section>
 
     <section class="panel" aria-label="The agent's network">
@@ -101,10 +99,6 @@
     </section>
   </main>
 
-  <footer class="notes">
-    <p>The champion of the multi-scale + win-bonus run (seed 0) at each generation, playing under the standard five-life rule. The first five matches and the chosen agent's first match replay one game (episode seed 2024), as in the report's Figure 2.1. The last match is the chosen agent's first win from seed 777 on, as in Figure 2.1f. Over 4,096 fresh games the chosen agent scores +0.386 on average.</p>
-    <p>Frames come from the environment's own renderer, one frame per two simulation steps (15 per second, real time at 1×). Inputs are the environment's observations divided by 10, as the network sees them. A button is pressed when its output is above 0. Every recorded press is reproduced exactly by the network drawn here.</p>
-  </footer>
 </div>
 
 <script>
@@ -147,11 +141,10 @@
     index.forEach(function (g) { byId[g.id] = g; });
     GAMES.forEach(function (G, i) {
       var meta = byId[G.id]; if (!meta) return;
-      if (i === 0) { var p = document.createElement("p"); p.className = "groupnote"; p.textContent = "One game (episode seed 2024) replayed by the champion of each generation, then the chosen agent's first win from seed 777"; host.appendChild(p); }
       var b = document.createElement("button");
       b.type = "button"; b.className = "game"; b.id = "pick-" + G.id; b.setAttribute("aria-pressed", "false");
       var sc = meta.score > 0 ? "+" + meta.score : meta.score < 0 ? "−" + Math.abs(meta.score) : "0";
-      b.innerHTML = '<span class="t">' + G.title + '</span><span class="s">score ' + sc + ' · ' + fmtTime(meta.steps / 30) + '</span>';
+      b.innerHTML = '<span class="t">' + G.title + '</span><span class="s">score ' + sc + '</span>';
       b.addEventListener("click", function () { location.hash = G.id; });
       host.appendChild(b);
     });
@@ -245,7 +238,6 @@
     $("ptsA").textContent = 5 - lives[0];
     $("ptsB").textContent = 5 - lives[1];
     seek.value = i;
-    $("time").textContent = fmtTime(i / rec.fps) + " / " + fmtTime(n / rec.fps);
   }
   function tick() {
     if (S.rec) showFrame(Math.floor(video.currentTime * S.rec.fps + 1e-3));
@@ -303,9 +295,6 @@
         drawNet(); drawTicks();
         seek.max = rec.frames.obs.length - 1; seek.value = 0;
         var sc = rec.score > 0 ? "+" + rec.score : rec.score < 0 ? "−" + Math.abs(rec.score) : "0";
-        var nA = rec.points.filter(function (p) { return p[1] === "agent"; }).length, nB = rec.points.length - nA;
-        $("final").textContent = "Final " + nA + "–" + nB + " (score " + sc + ")" + (rec.steps >= 3000 ? ", stopped at the 3,000-step limit" : ", game over");
-        $("gameNote").textContent = G.group === "same" ? "Episode seed 2024, the same opening for every generation." : "Episode seed " + rec.key + ", the chosen agent's first win from seed 777 on.";
         while (video.firstChild) video.removeChild(video.firstChild);
         [["mp4", "video/mp4"], ["webm", "video/webm"]].forEach(function (f) {
           var src = document.createElement("source"); src.src = "games/" + G.id + "." + f[0]; src.type = f[1]; video.appendChild(src);
@@ -313,7 +302,7 @@
         video.load();
         showFrame(0);
       });
-    }).catch(function (e) { $("gameNote").textContent = "Could not load this match (" + e.message + "). Reload the page to try again."; });
+    }).catch(function (e) { $("err").hidden = false; $("err").textContent = "Could not load this match (" + e.message + "). Reload the page to try again."; });
   }
 
   function rerender() { if (!S.net) return; readColors(); drawNet(); drawTicks(); var f = S.frame; S.frame = -1; showFrame(f); }
@@ -324,7 +313,7 @@
   getJSON("games/index.json").then(function (index) {
     buildPicker(index);
     load(location.hash ? location.hash.slice(1) : "chosen_same");
-  }).catch(function (e) { $("gameNote").textContent = "Could not load the match list (" + e.message + ")."; });
+  }).catch(function (e) { $("err").hidden = false; $("err").textContent = "Could not load the match list (" + e.message + ")."; });
 })();
 </script>
 </body>
