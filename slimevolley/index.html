@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlimeVolley Agent Replay</title>
+<meta name="description" content="Recorded matches of a NEAT-evolved SlimeVolley agent against the built-in AI, with the agent's network running beside the game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Layout: the match on the left, the agent's network on the right, the 12 inputs and 3 buttons under the network. */
+.stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.games { display: flex; flex-wrap: wrap; gap: 8px; }
+.game { border: 1px solid var(--axis); background: var(--panel); border-radius: 8px; padding: 6px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; }
+.game .t { font-weight: 600; font-size: 14px; }
+.game .s { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.game[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
+.game[aria-pressed="true"] .t { color: var(--bg); }
+.game[aria-pressed="true"] .s { color: var(--axis); }
+.groupnote { font-size: 13px; color: var(--muted); width: 100%; margin: 2px 0 0; }
+.video-box { position: relative; width: 100%; aspect-ratio: 2 / 1; background: #0b0d12; border-radius: 6px; overflow: hidden; }
+.video-box video { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.timebar { position: relative; flex: 1 1 220px; min-width: 0; height: 30px; }
+.timebar input { width: 100%; margin: 0; position: absolute; inset: 7px 0 auto 0; }
+.ticks { position: absolute; left: 0; right: 0; top: 0; height: 8px; pointer-events: none; }
+.tick { position: absolute; top: 0; width: 3px; height: 8px; border-radius: 2px; transform: translateX(-1px); }
+.time { font-family: var(--font-num); font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score { display: flex; gap: 22px; flex-wrap: wrap; font-size: 14px; }
+.score b { font-family: var(--font-num); font-size: 18px; font-weight: 500; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+#net { width: 100%; height: auto; display: block; }
+#net text { font-family: var(--font-num); font-size: 12px; fill: var(--ink2); }
+#net text.grp { font-family: var(--font-ui); fill: var(--ink); font-weight: 500; }
+.inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px; }
+@media (max-width: 520px) { .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ig h3 { margin: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.bar { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 3.6em; align-items: center; gap: 6px; font-family: var(--font-num); font-size: 12px; color: var(--ink2); height: 18px; }
+.track { position: relative; height: 8px; background: var(--mid); border-radius: 4px; overflow: hidden; }
+.track .zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--axis); }
+.track .fill { position: absolute; top: 0; bottom: 0; }
+.bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.lamp { border: 1px solid var(--axis); border-radius: 999px; padding: 4px 14px; font-weight: 500; font-size: 14px; color: var(--muted); background: var(--panel); transition: background .06s, color .06s; }
+.lamp.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .lamp { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="crumbs"><a href="../">← All demos</a></nav>
+  <header>
+    <p class="eyebrow">Report companion · Part 1a</p>
+    <h1>SlimeVolley Agent Replay</h1>
+    <p class="lede">Recorded matches of the NEAT agent (yellow, right) against the built-in AI (blue, left). The agent's network runs beside the game: its 12 inputs, every node's value and its three buttons, step by step.</p>
+  </header>
+
+  <section class="games" id="games" aria-label="Choose a match"></section>
+
+  <main class="stage">
+    <section class="panel" aria-label="Match">
+      <div class="video-box"><video id="video" muted playsinline preload="auto"></video></div>
+      <div class="controls">
+        <button type="button" class="iconbtn" id="play" aria-label="Play"><svg viewBox="0 0 14 14" id="playIcon"><path d="M3 1.5v11l9-5.5z"/></svg></button>
+        <div class="timebar">
+          <div class="ticks" id="ticks"></div>
+          <label for="seek" class="sr-only">Position in the match</label>
+          <input type="range" id="seek" min="0" max="1" step="1" value="0">
+        </div>
+        <span class="time" id="time">0:00 / 0:00</span>
+        <div class="seg small" role="group" aria-label="Speed" id="speedSeg">
+          <button type="button" data-rate="0.5" aria-pressed="false">0.5×</button>
+          <button type="button" data-rate="1" aria-pressed="true">1×</button>
+          <button type="button" data-rate="2" aria-pressed="false">2×</button>
+        </div>
+      </div>
+      <div class="score" aria-live="off">
+        <span><span class="dot" style="background:var(--yellow)"></span>Agent points <b id="ptsA">0</b></span>
+        <span><span class="dot" style="background:var(--pos)"></span>Built-in AI points <b id="ptsB">0</b></span>
+        <span class="muted" id="final"></span>
+      </div>
+      <p class="note" id="gameNote"></p>
+    </section>
+
+    <section class="panel" aria-label="The agent's network">
+      <div class="panel-head"><h2>Network</h2><span class="note" id="netStats"></span></div>
+      <svg id="net" role="img" aria-label="The agent's network, with node colours showing their current values"></svg>
+      <div class="legend">
+        <span><span class="ln" style="background:var(--pos)"></span>positive weight</span>
+        <span><span class="ln" style="background:var(--neg)"></span>negative weight</span>
+        <span><span class="sw" style="background:var(--tint-pos)"></span>node value &gt; 0</span>
+        <span><span class="sw" style="background:var(--tint-neg)"></span>&lt; 0</span>
+      </div>
+      <div class="buttons" aria-label="Buttons pressed">
+        <span class="lamp" id="b0">forward</span><span class="lamp" id="b1">backward</span><span class="lamp" id="b2">jump</span>
+      </div>
+      <div class="inputs" id="inputs"></div>
+    </section>
+  </main>
+
+  <footer class="notes">
+    <p>The champion of the multi-scale + win-bonus run (seed 0) at each generation, playing under the standard five-life rule. The first five matches and the chosen agent's first match replay one game (episode seed 2024), as in the report's Figure 2.1. The last match is the chosen agent's first win from seed 777 on, as in Figure 2.1f. Over 4,096 fresh games the chosen agent scores +0.386 on average.</p>
+    <p>Frames come from the environment's own renderer, one frame per two simulation steps (15 per second, real time at 1×). Inputs are the environment's observations divided by 10, as the network sees them. A button is pressed when its output is above 0. Every recorded press is reproduced exactly by the network drawn here.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var GAMES = [
+    { id: "gen0000", title: "Generation 0", group: "same" }, { id: "gen0100", title: "Generation 100", group: "same" },
+    { id: "gen0250", title: "Generation 250", group: "same" }, { id: "gen0500", title: "Generation 500", group: "same" },
+    { id: "gen1000", title: "Generation 1,000", group: "same" }, { id: "chosen_same", title: "Chosen agent (870)", group: "same" },
+    { id: "chosen_won", title: "Chosen agent, a win", group: "won" }
+  ];
+  var GROUPS = [["own", 0, 3], ["ball", 4, 7], ["opponent", 8, 11]];
+  var IN_NAMES = ["x", "y", "vx", "vy", "x", "y", "vx", "vy", "x", "y", "vx", "vy"];
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $("video"), seek = $("seek");
+  var S = { game: null, rec: null, net: null, frame: -1, index: {}, cache: {}, nodeEls: {}, bars: [], C: {} };
+
+  function readColors() {
+    var cs = getComputedStyle(document.documentElement);
+    ["ink", "ink2", "muted", "mid", "pos", "neg", "accent", "tint-pos", "tint-neg", "yellow", "panel", "halo", "axis"].forEach(function (k) {
+      S.C[k] = cs.getPropertyValue("--" + k).trim();
+    });
+  }
+  function hexRgb(h) { h = h.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function mix(a, b, t) { return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(",") + ")"; }
+  function valColor(v) {
+    var t = v / (1 + Math.abs(v)), mid = hexRgb(S.C.mid);
+    return t >= 0 ? mix(mid, hexRgb(S.C.pos), t) : mix(mid, hexRgb(S.C.neg), -t);
+  }
+  function fmtTime(s) { s = Math.max(0, s); var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ":" + (r < 10 ? "0" : "") + r; }
+  function getJSON(url) {
+    if (S.cache[url]) return Promise.resolve(S.cache[url]);
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); })
+      .then(function (j) { S.cache[url] = j; return j; });
+  }
+
+  // ------------------------------------------------------------------ game picker
+  function buildPicker(index) {
+    var host = $("games"), byId = {};
+    index.forEach(function (g) { byId[g.id] = g; });
+    GAMES.forEach(function (G, i) {
+      var meta = byId[G.id]; if (!meta) return;
+      if (i === 0) { var p = document.createElement("p"); p.className = "groupnote"; p.textContent = "One game (episode seed 2024) replayed by the champion of each generation, then the chosen agent's first win from seed 777"; host.appendChild(p); }
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "game"; b.id = "pick-" + G.id; b.setAttribute("aria-pressed", "false");
+      var sc = meta.score > 0 ? "+" + meta.score : meta.score < 0 ? "−" + Math.abs(meta.score) : "0";
+      b.innerHTML = '<span class="t">' + G.title + '</span><span class="s">score ' + sc + ' · ' + fmtTime(meta.steps / 30) + '</span>';
+      b.addEventListener("click", function () { location.hash = G.id; });
+      host.appendChild(b);
+    });
+  }
+
+  // ------------------------------------------------------------------ network
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function drawNet() {
+    var net = S.net, svg = $("net"), C = S.C;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var xs = net.nodes.map(function (n) { return n[3]; }), ys = net.nodes.map(function (n) { return n[4]; });
+    var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs), top = Math.max.apply(null, ys);
+    var W = 640, PX = 22, PT = 34, PB = 50, UY = Math.max(34, Math.min(64, 420 / Math.max(top, 1)));
+    var UX = (W - 2 * PX) / Math.max(xmax - xmin, 1), H = PT + top * UY + PB;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var pos = {};
+    net.nodes.forEach(function (n) { pos[n[0]] = [PX + (n[3] - xmin) * UX, PT + (top - n[4]) * UY]; });
+    var big = net.conns.length > 120;
+    var wmax = Math.max.apply(null, net.conns.map(function (c) { return Math.abs(c[2]); }).concat([1e-9]));
+    net.conns.slice().sort(function (a, b) { return Math.abs(a[2]) - Math.abs(b[2]); }).forEach(function (c) {
+      var a = pos[c[0]], b = pos[c[1]];
+      el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: c[2] >= 0 ? C.pos : C.neg, "stroke-linecap": "round",
+                   "stroke-width": ((big ? 0.3 : 0.5) + (big ? 1.6 : 2.4) * Math.abs(c[2]) / wmax).toFixed(2), opacity: big ? 0.45 : 0.65 }, svg);
+    });
+    S.nodeEls = {};
+    net.nodes.forEach(function (n) {
+      var p = pos[n[0]], kind = n[1];
+      var r = kind === "output" ? 8 : kind === "hidden" ? (big ? 5 : 6) : 5.5;
+      var c = el("circle", { cx: p[0], cy: p[1], r: r, fill: C.muted, stroke: C.halo, "stroke-width": 1.4 }, svg);
+      el("title", {}, c, kind === "hidden" ? "node " + n[0] + " · " + n[2] : kind === "output" ? net.buttons[n[0] - 13] : kind === "bias" ? "bias" : net.inputs[n[0]]);
+      S.nodeEls[n[0]] = c;
+      if (kind === "output") el("text", { x: p[0], y: p[1] - 13, "text-anchor": "middle", class: "grp" }, svg, net.buttons[n[0] - 13]);
+    });
+    GROUPS.forEach(function (g) {
+      var a = pos[g[1]], b = pos[g[2]]; if (!a || !b) return;
+      var y = a[1] + 12;
+      el("path", { d: "M" + a[0] + " " + y + "v6H" + b[0] + "v-6", fill: "none", stroke: C.ink2, "stroke-width": 1 }, svg);
+      el("text", { x: (a[0] + b[0]) / 2, y: y + 22, "text-anchor": "middle", class: "grp" }, svg, g[0]);
+    });
+    var bpos = pos[12];
+    if (bpos) el("text", { x: bpos[0], y: bpos[1] + 22, "text-anchor": "middle" }, svg, "bias");
+    $("netStats").textContent = "generation " + net.gen + " · " + net.hidden + " hidden nodes · " + net.connections + " connections";
+  }
+
+  // ------------------------------------------------------------------ inputs panel
+  function buildInputs() {
+    var host = $("inputs"); host.innerHTML = ""; S.bars = [];
+    GROUPS.forEach(function (g) {
+      var d = document.createElement("div"); d.className = "ig";
+      d.innerHTML = "<h3>" + g[0] + "</h3>";
+      for (var i = g[1]; i <= g[2]; i++) {
+        var row = document.createElement("div"); row.className = "bar";
+        row.innerHTML = '<span>' + IN_NAMES[i] + '</span><span class="track"><span class="zero"></span><span class="fill"></span></span><span class="v">0.00</span>';
+        d.appendChild(row);
+        S.bars.push({ fill: row.querySelector(".fill"), v: row.querySelector(".v") });
+      }
+      host.appendChild(d);
+    });
+  }
+
+  // ------------------------------------------------------------------ frame sync
+  function showFrame(i) {
+    var rec = S.rec; if (!rec) return;
+    var F = rec.frames, n = F.obs.length;
+    i = Math.max(0, Math.min(n - 1, i));
+    if (i === S.frame) return;
+    S.frame = i;
+    var vals = F.vals[i], C = S.C;
+    rec.nodes.forEach(function (id, k) {
+      var e = S.nodeEls[id]; if (!e) return;
+      var kind = S.kindOf[id];
+      e.setAttribute("fill", kind === "bias" ? C.ink2 : valColor(vals[k]));
+    });
+    var obs = F.obs[i];
+    for (var k = 0; k < 12; k++) {
+      var v = obs[k], w = Math.min(1, Math.abs(v) / 2) * 50, b = S.bars[k];
+      b.fill.style.left = (v >= 0 ? 50 : 50 - w) + "%"; b.fill.style.width = w + "%";
+      b.fill.style.background = v >= 0 ? C.pos : C.neg;
+      b.v.textContent = (v >= 0 ? " " : "") + v.toFixed(2);
+    }
+    var bt = F.buttons[i];
+    for (var j = 0; j < 3; j++) $("b" + j).classList.toggle("on", !!(bt & (1 << j)));
+    var lives = F.lives[i];
+    $("ptsA").textContent = 5 - lives[0];
+    $("ptsB").textContent = 5 - lives[1];
+    seek.value = i;
+    $("time").textContent = fmtTime(i / rec.fps) + " / " + fmtTime(n / rec.fps);
+  }
+  function tick() {
+    if (S.rec) showFrame(Math.floor(video.currentTime * S.rec.fps + 1e-3));
+    if (!video.paused) {
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+    }
+  }
+  function setPlaying(on) {
+    $("playIcon").innerHTML = on ? '<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/>' : '<path d="M3 1.5v11l9-5.5z"/>';
+    $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  }
+  video.addEventListener("play", function () { setPlaying(true); tick(); });
+  video.addEventListener("pause", function () { setPlaying(false); tick(); });
+  video.addEventListener("ended", function () { setPlaying(false); });
+  video.addEventListener("seeked", tick);
+  $("play").addEventListener("click", function () {
+    if (video.paused) { var p = video.play(); if (p && p.catch) p.catch(function () {}); } else video.pause();
+  });
+  seek.addEventListener("input", function () {
+    if (!S.rec) return;
+    video.currentTime = (+seek.value + 0.5) / S.rec.fps;
+    showFrame(+seek.value);
+  });
+  document.querySelectorAll("#speedSeg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      video.playbackRate = +b.dataset.rate;
+      document.querySelectorAll("#speedSeg button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    });
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target.tagName === "INPUT" || ev.target.tagName === "BUTTON") return;
+    if (ev.key === " ") { ev.preventDefault(); $("play").click(); }
+  });
+
+  function drawTicks() {
+    var host = $("ticks"); host.innerHTML = "";
+    var n = S.rec.frames.obs.length;
+    S.rec.points.forEach(function (p) {
+      var t = document.createElement("span"); t.className = "tick";
+      t.style.left = (100 * p[0] / Math.max(n - 1, 1)) + "%";
+      t.style.background = p[1] === "agent" ? S.C.yellow : S.C.pos;
+      t.title = (p[1] === "agent" ? "Agent" : "Built-in AI") + " scores at " + fmtTime(p[0] / S.rec.fps);
+      host.appendChild(t);
+    });
+  }
+
+  function load(id) {
+    var G = GAMES.filter(function (g) { return g.id === id; })[0] || GAMES[5];
+    GAMES.forEach(function (g) { var b = $("pick-" + g.id); if (b) b.setAttribute("aria-pressed", String(g === G)); });
+    video.pause();
+    getJSON("games/" + G.id + ".json").then(function (rec) {
+      return getJSON("games/net_" + rec.gen + ".json").then(function (net) {
+        S.game = G; S.rec = rec; S.net = net; S.frame = -1;
+        S.kindOf = {}; net.nodes.forEach(function (n) { S.kindOf[n[0]] = n[1]; });
+        drawNet(); drawTicks();
+        seek.max = rec.frames.obs.length - 1; seek.value = 0;
+        var sc = rec.score > 0 ? "+" + rec.score : rec.score < 0 ? "−" + Math.abs(rec.score) : "0";
+        var nA = rec.points.filter(function (p) { return p[1] === "agent"; }).length, nB = rec.points.length - nA;
+        $("final").textContent = "Final " + nA + "–" + nB + " (score " + sc + ")" + (rec.steps >= 3000 ? ", stopped at the 3,000-step limit" : ", game over");
+        $("gameNote").textContent = G.group === "same" ? "Episode seed 2024, the same opening for every generation." : "Episode seed " + rec.key + ", the chosen agent's first win from seed 777 on.";
+        while (video.firstChild) video.removeChild(video.firstChild);
+        [["mp4", "video/mp4"], ["webm", "video/webm"]].forEach(function (f) {
+          var src = document.createElement("source"); src.src = "games/" + G.id + "." + f[0]; src.type = f[1]; video.appendChild(src);
+        });
+        video.load();
+        showFrame(0);
+      });
+    }).catch(function (e) { $("gameNote").textContent = "Could not load this match (" + e.message + "). Reload the page to try again."; });
+  }
+
+  function rerender() { if (!S.net) return; readColors(); drawNet(); drawTicks(); var f = S.frame; S.frame = -1; showFrame(f); }
+  if (window.matchMedia) { var mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", rerender); }
+  window.addEventListener("hashchange", function () { load(location.hash.slice(1)); });
+
+  readColors(); buildInputs();
+  getJSON("games/index.json").then(function (index) {
+    buildPicker(index);
+    load(location.hash ? location.hash.slice(1) : "chosen_same");
+  }).catch(function (e) { $("gameNote").textContent = "Could not load the match list (" + e.message + ")."; });
+})();
+</script>
+</body>
+</html>

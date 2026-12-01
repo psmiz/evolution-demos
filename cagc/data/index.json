@@ -1,0 +1,93 @@
+[
+ {
+  "slug": "ahc016",
+  "task": "AHC016",
+  "best_gen": 44,
+  "best_gain": 179.83578234396748,
+  "stored": 42,
+  "valid": 41,
+  "rejected": 9,
+  "failed_other": 0,
+  "branches": 3,
+  "recombinations": 4,
+  "critical": 6
+ },
+ {
+  "slug": "ahc027",
+  "task": "AHC027",
+  "best_gen": 49,
+  "best_gain": 13.060182812240528,
+  "stored": 36,
+  "valid": 35,
+  "rejected": 15,
+  "failed_other": 0,
+  "branches": 2,
+  "recombinations": 3,
+  "critical": 4
+ },
+ {
+  "slug": "ahc025",
+  "task": "AHC025",
+  "best_gen": 30,
+  "best_gain": 83.1596271755816,
+  "stored": 45,
+  "valid": 44,
+  "rejected": 6,
+  "failed_other": 0,
+  "branches": 1,
+  "recombinations": 1,
+  "critical": 1
+ },
+ {
+  "slug": "ahc011",
+  "task": "AHC011",
+  "best_gen": 40,
+  "best_gain": 5.477525828851948,
+  "stored": 36,
+  "valid": 36,
+  "rejected": 15,
+  "failed_other": 0,
+  "branches": 2,
+  "recombinations": 1,
+  "critical": 3
+ },
+ {
+  "slug": "ahc008",
+  "task": "AHC008",
+  "best_gen": 40,
+  "best_gain": 18.073737055544647,
+  "stored": 39,
+  "valid": 39,
+  "rejected": 12,
+  "failed_other": 0,
+  "branches": 2,
+  "recombinations": 2,
+  "critical": 3
+ },
+ {
+  "slug": "ahc024",
+  "task": "AHC024",
+  "best_gen": 47,
+  "best_gain": 6.735090616442663,
+  "stored": 36,
+  "valid": 33,
+  "rejected": 15,
+  "failed_other": 0,
+  "branches": 1,
+  "recombinations": 1,
+  "critical": 1
+ },
+ {
+  "slug": "corewar",
+  "task": "Core War",
+  "best_gen": 25,
+  "best_gain": 126.86315369402598,
+  "stored": 47,
+  "valid": 46,
+  "rejected": 0,
+  "failed_other": 4,
+  "branches": 3,
+  "recombinations": 3,
+  "critical": 4
+ }
+]
